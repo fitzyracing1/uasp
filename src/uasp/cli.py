@@ -94,6 +94,10 @@ def cmd_show(args) -> int:
     return 0 if v.ok else 2
 
 
+from .twostage import (DEFAULT_BASE_URL, DEFAULT_K, DEFAULT_KEY_ENV, OpenAICompatPicker,  # noqa: E402
+                       TwoStageRouter, build_picker_prompt, parse_pick)
+
+
 def _make_router(name: str, registry, min_score: float):
     if name == "legacy":
         return LegacyRouter(registry, min_score=int(min_score))
@@ -106,6 +110,50 @@ def _make_router(name: str, registry, min_score: float):
     return SeedRouter(registry, min_score=min_score)
 
 
+def _two_stage_picker(args):
+    if args.answer is not None:
+        answer = args.answer
+        return lambda task, cands: parse_pick(answer, cands)
+    if args.picker_model:
+        return OpenAICompatPicker(args.picker_model, base_url=args.picker_base_url, api_key_env=args.picker_key_env)
+    return None
+
+
+def cmd_shortlist(args) -> int:
+    store = _store(args)
+    try:
+        router = _make_router(args.router, store.registry(verified_only=True), args.min_score)
+    except ImportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    cands = TwoStageRouter(router, lambda t, c: None, k=args.k).shortlist(args.task)
+    if not cands:
+        print("no seed matched")
+        return 0
+    if args.prompt:
+        print(build_picker_prompt(args.task, [c.seed for c in cands]))
+        return 0
+    for c in cands:
+        print(f"{c.seed.seed_id}  [{c.seed.category or '-'}]")
+    return 0
+
+
+def cmd_recommend_two_stage(args, router) -> int:
+    picker = _two_stage_picker(args)
+    if picker is None:
+        print("error: --two-stage needs --answer TEXT (the picker's reply) or --picker-model MODEL", file=sys.stderr)
+        return 2
+    result = TwoStageRouter(router, picker, k=args.k).route(args.task)
+    if not result.seeds:
+        print("no seed matched")
+        return 0
+    for seed in result.seeds[: args.limit]:
+        print(seed.seed_id)
+    note = f"picked by: {result.source}" + (f" ({result.reason})" if result.reason else "")
+    print(note, file=sys.stderr)
+    return 0
+
+
 def cmd_recommend(args) -> int:
     store = _store(args)
     try:
@@ -113,6 +161,8 @@ def cmd_recommend(args) -> int:
     except ImportError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if args.two_stage:
+        return cmd_recommend_two_stage(args, router)
     if hasattr(router, "route"):
         result = router.route(args.task)
         ranked = list(result.ranked)[: args.limit]
@@ -320,7 +370,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--router", choices=["keyword", "hierarchical", "legacy", "embed"], default="keyword",
                    help="keyword (default), hierarchical (category first), legacy (pre-0.3), embed (needs uasp[embed])")
     p.add_argument("--scores", action="store_true", help="show scores, margins, matched words and confidence")
+    p.add_argument("--two-stage", action="store_true", help="shortlist K seeds, then let a picker choose (see --answer, --picker-model)")
+    p.add_argument("--k", type=int, default=DEFAULT_K, help="shortlist size for --two-stage (default 5)")
+    p.add_argument("--answer", help="the picker's reply (for a bot acting as picker); strictly validated against the shortlist")
+    p.add_argument("--picker-model", help="call an OpenAI-compatible API with this model as the picker")
+    p.add_argument("--picker-base-url", default=DEFAULT_BASE_URL)
+    p.add_argument("--picker-key-env", default=DEFAULT_KEY_ENV, help="NAME of the environment variable holding the API key")
     p.set_defaults(func=cmd_recommend)
+
+    p = sub.add_parser("shortlist", parents=[common], help="stage one only: list the top-K candidates, or print the picker prompt")
+    p.add_argument("task")
+    p.add_argument("--k", type=int, default=DEFAULT_K)
+    p.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
+    p.add_argument("--router", choices=["keyword", "hierarchical", "legacy", "embed"], default="keyword")
+    p.add_argument("--prompt", action="store_true", help="print the fenced prompt for the picker (the bot, or an LLM) to answer")
+    p.set_defaults(func=cmd_shortlist)
 
     p = sub.add_parser("prepare", parents=[common], help="build agent instructions from verified seeds")
     p.add_argument("task")
