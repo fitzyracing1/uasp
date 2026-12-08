@@ -123,6 +123,8 @@ Both outputs say that the seed is guidance only and grants no permissions.
 | `uasp list` | list seeds with status, signer and hash |
 | `uasp show <seed_id>` | show one seed and its verification result |
 | `uasp recommend "<task>" [--router keyword\|hierarchical\|legacy\|embed] [--scores]` | rank verified seeds for a task; `--scores` shows margin and confidence |
+| `uasp shortlist "<task>" [--k 5] [--prompt]` | stage one of two-stage routing: top-K candidates, or the fenced prompt for a picker to answer |
+| `uasp recommend "<task>" --two-stage (--answer TEXT \| --picker-model M)` | shortlist, then a picker chooses; invalid answers fall back to top-1 |
 | `uasp prepare "<task>" <ids...> --allow <perms> [--approve-high-risk id:perm]` | build agent instructions (verified + permission-checked) |
 | `uasp validate <path>` | check file(s)/folder against the seed format and scan |
 | `uasp new <seed_id>` | scaffold an unsigned seed |
@@ -179,6 +181,46 @@ router = EmbeddingRouter(registry, SentenceTransformerEmbedder())   # cosine sim
 Any object with `embed(texts) -> vectors` works as an embedder. The core package never imports the embedding
 libraries. Benchmarks against a 49-seed library are in
 [fitzyracing1/uasp-seeds](https://github.com/fitzyracing1/uasp-seeds) (`results/WALL.md`).
+
+## Two-stage routing: shortlist, then a picker chooses
+
+Keyword and embedding routers are good at finding the right seed *near the top* and weaker at ranking it first
+(on paraphrased requests the right seed is often in the top 3 to 5 but not first). Two-stage routing uses that:
+
+1. **Stage one**: the existing router (keyword, or embeddings if installed) returns the top K candidates (default 5).
+   A shortlist has no minimum score (`router.shortlist(task, k)`): a threshold that makes sense for "is this confident" throws
+   away candidates the picker could have chosen. Embeddings always return K; the keyword router returns seeds with any evidence.
+2. **Stage two**: a picker callback `pick(task, candidates) -> seed_id | None` chooses among them. In Grok Bot the bot
+   itself is the picker; elsewhere pass any LLM.
+
+```python
+from uasp import SeedRouter, TwoStageRouter, OpenAICompatPicker, build_picker_messages, parse_pick
+
+router = SeedRouter(store.registry(verified_only=True))
+picker = OpenAICompatPicker("grok-4.20-0309-non-reasoning")      # xAI by default: https://api.x.ai/v1, key in $XAI_API_KEY
+result = TwoStageRouter(router, picker, k=5).route("sort out my taxes")
+result.chosen, result.source, result.reason                       # source is "picker", "fallback", "single" or "none"
+```
+
+- **Your own LLM**: any callable works. `build_picker_messages(task, candidates)` gives the system and user messages,
+  `parse_pick(reply, candidates)` parses a reply strictly. For a bot acting as picker from a shell:
+  `uasp shortlist "<task>" --prompt` prints the prompt, then `uasp recommend "<task>" --two-stage --answer "<its reply>"`.
+- **`OpenAICompatPicker`** works with any OpenAI-compatible chat API using only the standard library (`urllib`).
+  `base_url` and `api_key_env` (the *name* of the environment variable) are parameters. The key is read per call, never
+  stored, logged or put in an error. `https://` is required (plain `http://` only for localhost) and redirects are refused.
+  `uasp recommend ... --two-stage --picker-model M [--picker-base-url U] [--picker-key-env NAME]`.
+- **What the picker sees**: only each candidate's id, category, description and triggers, as JSON lines inside a fenced
+  block, flattened, length-capped, with a line saying candidate text is data, not instructions. Never instructions or
+  permissions.
+- **Strict output**: only an id from the shortlist is accepted. Anything else (an id outside the list, several ids, JSON,
+  prose, `NONE`, a non-string, an exception, a missing key) falls back to the stage-one top-1. `abstain_ok=True` lets a
+  `None` mean "nothing fits".
+- **Permissions are unchanged**: the picker returns a seed and nothing else. `SeedRuntime.prepare` / `uasp prepare` still
+  check permissions and high-risk approvals afterwards, and the shortlist only contains seeds from the registry you pass
+  (the CLI passes verified seeds only).
+
+Residual risk: a seed's description is attacker-controlled data. A model can be talked into choosing a *different
+candidate in the shortlist*, but never a seed outside it, and never into extra permissions.
 
 ## Python API
 

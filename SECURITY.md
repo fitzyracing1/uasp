@@ -121,6 +121,8 @@ the content is safe.
 | A seed is fetched over plain HTTP and modified in transit | Remote installs must use `https://`, including redirects |
 | Duplicate JSON keys hide content from one parser but not another | Duplicate keys are rejected at parse time |
 | A private key leaks through the repo | `*.key` / `*.pem` are gitignored; CI fails if key material is committed |
+| A candidate's description tries to steer an LLM picker (two-stage routing) | The picker only sees id, category, description and triggers in a fenced, flattened data block; only an id from the K-seed shortlist is accepted, anything else falls back to the stage-one top-1; permission checks run after the pick and are unaffected. A steered pick inside the shortlist is possible and bounded by those checks |
+| An API key for an LLM picker leaks | Read from a named environment variable per call; never stored, logged or in errors; https only; redirects refused |
 | Exporting an unverified seed into a bot | `export-skill` and `export-prompt` export only verified, locked seeds, and stamp the signer and hash |
 
 ### Out of scope

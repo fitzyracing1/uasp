@@ -94,10 +94,8 @@ class EmbeddingRouter:
             self._vecs = [_unit(v) for v in self.embedder.embed([seed_text(s) for s in seeds])]
             self._key = key
 
-    def route(self, task: str) -> RouteResult:
+    def _rows(self, task: str) -> list[tuple[float, Seed]]:
         self._ensure()
-        if not self._seeds:
-            return RouteResult(task, ())
         q = _unit(self.embedder.embed([task])[0])
         kw = {s.seed.seed_id: s.score for s in self.keyword.score(task)}
         rows = []
@@ -107,6 +105,23 @@ class EmbeddingRouter:
             squashed = k / (k + 6.0)
             rows.append((cos + self.keyword_weight * squashed, seed))
         rows.sort(key=lambda r: (-round(r[0], 6), r[1].seed_id))
+        return rows
+
+    def shortlist(self, task: str, k: int) -> tuple[ScoredSeed, ...]:
+        """Top-k seeds by blended score with no minimum similarity: a shortlist always has k entries
+        (or every seed, if fewer), so the picker can choose even when the match is weak."""
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        if not self.registry.list():
+            return ()
+        rows = self._rows(task)
+        return tuple(ScoredSeed(seed, round(score, 4), (), round(score - (rows[i + 1][0] if i + 1 < len(rows) else 0.0), 4))
+                     for i, (score, seed) in enumerate(rows[:k]))
+
+    def route(self, task: str) -> RouteResult:
+        if not self.registry.list():
+            return RouteResult(task, ())
+        rows = self._rows(task)
         ranked = []
         for i, (score, seed) in enumerate(rows):
             nxt = rows[i + 1][0] if i + 1 < len(rows) else 0.0
