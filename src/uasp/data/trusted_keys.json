@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "public_key": "Ro7YCRz19sh1m3BFV7x6nnKHwRKyooGyB/kYxYljXt0=",
+      "fingerprint": "ed25519:a9c174d604b16fef",
+      "name": "uasp CI test key (throwaway)",
+      "note": "Throwaway test key used only to sign the bundled example seeds. It is NOT Joshua Almeida's key. Generate your own key with `uasp keygen`, re-sign the seeds, and replace this entry."
+    }
+  ]
+}
