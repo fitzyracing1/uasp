@@ -122,7 +122,7 @@ Both outputs say that the seed is guidance only and grants no permissions.
 | --- | --- |
 | `uasp list` | list seeds with status, signer and hash |
 | `uasp show <seed_id>` | show one seed and its verification result |
-| `uasp recommend "<task>"` | rank verified seeds for a task |
+| `uasp recommend "<task>" [--router keyword\|hierarchical\|legacy\|embed] [--scores]` | rank verified seeds for a task; `--scores` shows margin and confidence |
 | `uasp prepare "<task>" <ids...> --allow <perms> [--approve-high-risk id:perm]` | build agent instructions (verified + permission-checked) |
 | `uasp validate <path>` | check file(s)/folder against the seed format and scan |
 | `uasp new <seed_id>` | scaffold an unsigned seed |
@@ -138,15 +138,47 @@ Common flags: `--dir` (project directory), `--trust` (trust store file),
 
 ## Router
 
-Recommendations use whole-word matching with field weights: the seed id (5)
-and tags (4) count more than the description (2) or instruction text (1).
-Stopwords such as "find", "me" and "get" are ignored, plurals are folded
-(`jobs` → `job`), and seeds below a minimum score of 3 are dropped.
+`SeedRouter` is dependency-free and deterministic. For each task it:
 
-| Task | Result |
-| --- | --- |
-| `find me remote python jobs` | `job-search` |
-| `get more github sponsors` | `github-sponsors` |
+1. drops stopwords ("what", "why", "how", "find", "me", ...), numbers and one-letter words, and folds word forms
+   (`jobs`/`job`, `tweeted`/`tweet`, `shipping`/`ship`);
+2. matches the remaining words against each seed's id (weight 5), tags and `triggers` (4), `category` and
+   description (2) and, weakly, instruction text (1), counting only the best field per word;
+3. scales each match by how rare the word is across the library (a word found in one seed counts up to twice as much as
+   a word found in most seeds), so common words stop deciding results;
+4. lets a word also match its small built-in synonyms at 80% weight (`job` ~ `career`, `bug` ~ `error`);
+5. adds a bonus when the task closely paraphrases one of a seed's `triggers`;
+6. breaks ties by the number of matched words and the more specific seed (less vocabulary), never by the alphabet
+   first, and reports the **margin** over the next seed;
+7. drops seeds scoring under `min_score` (default 3).
+
+```python
+router = SeedRouter(registry)                        # or SeedRouter(registry, hierarchical=True)
+result = router.route("my build is failing")
+result.top, result.margin, result.confident, result.ambiguous   # ambiguous lists close calls
+router.recommend("my build is failing", limit=3)     # just the seeds
+```
+
+`hierarchical=True` first picks the best `category` (seeds that declare one) and then ranks seeds inside it. It is off
+by default because on the benchmark it did not beat flat routing.
+
+`uasp.legacy.LegacyRouter` keeps the 0.2 router unchanged for comparison.
+
+### Optional embedding backend
+
+```bash
+pip install "uasp[embed]"        # adds sentence-transformers (all-MiniLM-L6-v2, ~90 MB model)
+uasp recommend "what should I pack for iceland" --router embed
+```
+
+```python
+from uasp.embed import EmbeddingRouter, SentenceTransformerEmbedder
+router = EmbeddingRouter(registry, SentenceTransformerEmbedder())   # cosine similarity blended with the keyword score
+```
+
+Any object with `embed(texts) -> vectors` works as an embedder. The core package never imports the embedding
+libraries. Benchmarks against a 49-seed library are in
+[fitzyracing1/uasp-seeds](https://github.com/fitzyracing1/uasp-seeds) (`results/WALL.md`).
 
 ## Python API
 
@@ -170,6 +202,8 @@ best = SeedRouter(registry).recommend("find me remote python jobs")
 | `tags` | no | used by the router |
 | `required_permissions` | no | e.g. `web.read`, `github.read` |
 | `inputs` | no | object of string → string |
+| `triggers` | no | up to 30 example phrasings of how a user would ask for this seed (used by the router, scanned, and signed) |
+| `category` | no | one lowercase domain word, for hierarchical routing |
 | `signature` | for trusted use | `{algorithm: "ed25519", public_key, value}` |
 
 Unknown fields and duplicate keys are rejected.

@@ -4,9 +4,10 @@ from __future__ import annotations
 import re
 
 # A permission is high-risk if any dot/underscore/hyphen-separated part is one of these.
+# Reading is not risky by itself: `email.read` is low-risk, `email.send` and `email.reply` are high-risk.
 HIGH_RISK_WORDS = frozenset({
     "send", "post", "write", "payment", "payments", "wallet", "wallets", "shell",
-    "delete", "publish", "email", "deploy", "admin", "exec",
+    "delete", "publish", "deploy", "admin", "exec", "reply", "forward", "compose",
 })
 
 

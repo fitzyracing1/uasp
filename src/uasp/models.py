@@ -11,6 +11,8 @@ class Seed:
     tags: tuple[str, ...] | list[str] = field(default_factory=tuple)
     required_permissions: tuple[str, ...] | list[str] = field(default_factory=tuple)
     inputs: dict[str, str] = field(default_factory=dict)
+    triggers: tuple[str, ...] | list[str] = field(default_factory=tuple)  # example user phrasings, for routing
+    category: str = ""  # optional domain, for hierarchical routing
 
     def __post_init__(self) -> None:
         if not self.seed_id.strip():
@@ -27,6 +29,8 @@ class Seed:
             self, "required_permissions",
             tuple(self.required_permissions)
         )
+        object.__setattr__(self, "triggers", tuple(self.triggers))
+        object.__setattr__(self, "category", self.category.strip().lower())
 
 
 @dataclass(frozen=True)

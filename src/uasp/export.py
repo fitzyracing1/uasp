@@ -49,7 +49,8 @@ def _permissions(v: Verdict) -> list[str]:
 
 def render_skill(v: Verdict) -> str:
     seed = v.loaded.seed
-    desc = f"Seed '{seed.seed_id}' v{seed.version}: {seed.description} Use when the task matches this seed."
+    use = (" Use when the user says things like: " + "; ".join(seed.triggers) + ".") if seed.triggers else " Use when the task matches this seed."
+    desc = f"Seed '{seed.seed_id}' v{seed.version}: {seed.description}{use}"
     lines = [
         "---",
         f"name: {slugify(seed.seed_id)}",
@@ -64,9 +65,10 @@ def render_skill(v: Verdict) -> str:
         "",
         seed.description,
         "",
-        "## Instructions",
-        "",
     ]
+    if seed.triggers:
+        lines += ["## When to use", ""] + [f"- {t}" for t in seed.triggers] + [""]
+    lines += ["## Instructions", ""]
     lines += [f"{i}. {line}" for i, line in enumerate(seed.instructions, 1)]
     lines.append("")
     lines += _permissions(v)
@@ -92,6 +94,8 @@ def render_prompt(verdicts: list[Verdict]) -> str:
         seed = v.loaded.seed
         lines.append(f"--- SEED {seed.seed_id} v{seed.version} ---")
         lines.append(f"Purpose: {seed.description}")
+        if seed.triggers:
+            lines.append("Use when the user says things like: " + "; ".join(seed.triggers))
         lines += [f"- {line}" for line in seed.instructions]
         perms = ", ".join(
             p + (" [high-risk]" if is_high_risk(p) else "") for p in seed.required_permissions

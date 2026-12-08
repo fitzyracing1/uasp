@@ -75,11 +75,14 @@ The bundled seeds are pinned in `src/uasp/data/uasp.lock`.
 
 ### 4. Permissions
 
+`triggers` and `category` are part of the signed, canonical seed content, so they cannot be swapped to hijack routing after signing. The scanner reads trigger text like any other seed text.
+
 - Deny by default: a seed can be prepared only if the host allowlist
   (`--allow`) covers **every** permission it requires.
 - High-risk permissions are any permission with a part equal to `send`,
   `post`, `write`, `payment(s)`, `wallet(s)`, `shell`, `delete`, `publish`,
-  `email`, `deploy`, `admin` or `exec`. Each one also needs an explicit
+  `deploy`, `admin`, `exec`, `reply`, `forward` or `compose`. Reading is low-risk:
+  `email.read` is not high-risk, `email.send` and `email.reply` are. Each one also needs an explicit
   approval for that specific seed (`--approve-high-risk seed_id:permission`).
   Approving it for one seed does not approve it for another.
 

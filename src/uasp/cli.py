@@ -17,7 +17,8 @@ from .loader import (
 )
 from .permissions import parse_approvals
 from .registry import SeedRegistry
-from .router import SeedRouter
+from .legacy import LegacyRouter
+from .router import DEFAULT_MIN_SCORE, SeedRouter
 from .runtime import PermissionError as SeedPermissionError, SeedRuntime
 from .scanner import scan_document
 from .secure import SecurityError, SeedStore, loaded_from_bytes, signer_of
@@ -78,6 +79,10 @@ def cmd_show(args) -> int:
     print(f"source: {v.loaded.source}")
     print(f"purpose: {s.description}")
     print("tags: " + (", ".join(s.tags) or "none"))
+    if s.category:
+        print(f"category: {s.category}")
+    if s.triggers:
+        print("triggers: " + "; ".join(s.triggers))
     print("required permissions: " + (", ".join(s.required_permissions) or "none"))
     print("instructions:")
     for i, line in enumerate(s.instructions, 1):
@@ -89,9 +94,40 @@ def cmd_show(args) -> int:
     return 0 if v.ok else 2
 
 
+def _make_router(name: str, registry, min_score: float):
+    if name == "legacy":
+        return LegacyRouter(registry, min_score=int(min_score))
+    if name == "hierarchical":
+        return SeedRouter(registry, min_score=min_score, hierarchical=True)
+    if name == "embed":
+        from .embed import EmbeddingRouter, SentenceTransformerEmbedder
+
+        return EmbeddingRouter(registry, SentenceTransformerEmbedder())
+    return SeedRouter(registry, min_score=min_score)
+
+
 def cmd_recommend(args) -> int:
     store = _store(args)
-    router = SeedRouter(store.registry(verified_only=True), min_score=args.min_score)
+    try:
+        router = _make_router(args.router, store.registry(verified_only=True), args.min_score)
+    except ImportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if hasattr(router, "route"):
+        result = router.route(args.task)
+        ranked = list(result.ranked)[: args.limit]
+        if not ranked:
+            print("no seed matched")
+            return 0
+        for s in ranked:
+            extra = ""
+            if args.scores:
+                extra = f"  (score {s.score:g}; margin {s.margin:g}" + (f"; matched: {', '.join(s.matched)}" if s.matched else "") + ")"
+            print(f"{s.seed.seed_id}{extra}")
+        if args.scores:
+            print(f"confident: {'yes' if result.confident else 'no'}" + (f"; close call between: {', '.join(result.ambiguous)}" if result.ambiguous else "")
+                  + (f"; category: {result.category}" if result.category else ""))
+        return 0
     scored = [s for s in router.score(args.task) if s.score >= args.min_score][: args.limit]
     if not scored:
         print("no seed matched")
@@ -162,6 +198,7 @@ SCAFFOLD = {
     "version": "1.0.0",
     "description": "",
     "tags": [],
+    "triggers": ["TODO: a phrase a user might say when they need this"],
     "required_permissions": [],
     "instructions": [
         "Describe the first step.",
@@ -279,8 +316,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("recommend", parents=[common], help="recommend verified seeds for a task")
     p.add_argument("task")
     p.add_argument("--limit", type=int, default=3)
-    p.add_argument("--min-score", type=int, default=3)
-    p.add_argument("--scores", action="store_true", help="show scores and matched words")
+    p.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
+    p.add_argument("--router", choices=["keyword", "hierarchical", "legacy", "embed"], default="keyword",
+                   help="keyword (default), hierarchical (category first), legacy (pre-0.3), embed (needs uasp[embed])")
+    p.add_argument("--scores", action="store_true", help="show scores, margins, matched words and confidence")
     p.set_defaults(func=cmd_recommend)
 
     p = sub.add_parser("prepare", parents=[common], help="build agent instructions from verified seeds")

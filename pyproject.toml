@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "uasp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Universal Agent Seed Protocol: secure, signed capability seeds for AI agents and Grok Bots."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,7 @@ dependencies = ["cryptography>=41"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+embed = ["sentence-transformers>=2.2"]
 
 [project.scripts]
 uasp = "uasp.cli:main"
