@@ -21,7 +21,7 @@ PERMISSION_RE = re.compile(r"^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*$")
 
 SEED_FIELDS = {
     "seed_id", "version", "description", "instructions", "tags",
-    "required_permissions", "inputs",
+    "required_permissions", "inputs", "triggers", "category",
 }
 TOP_LEVEL_FIELDS = SEED_FIELDS | {SIGNATURE_FIELD}
 
@@ -134,6 +134,10 @@ def validate_document(doc: dict[str, Any]) -> list[str]:
     else:
         _str_list(doc, "instructions", errors, max_items=100, max_len=2000)
     _str_list(doc, "tags", errors, max_items=50, max_len=64)
+    _str_list(doc, "triggers", errors, max_items=30, max_len=200)
+    cat = doc.get("category")
+    if cat is not None and (not isinstance(cat, str) or not SEED_ID_RE.match(cat)):
+        errors.append("category must match ^[a-z0-9][a-z0-9-]{0,63}$ (lowercase, digits, hyphens)")
     _str_list(doc, "required_permissions", errors, max_items=50, max_len=64)
     for p in doc.get("required_permissions") or []:
         if isinstance(p, str) and not PERMISSION_RE.match(p):
@@ -175,6 +179,8 @@ def seed_from_document(doc: dict[str, Any], source: str = "<dict>") -> Seed:
         tags=list(doc.get("tags", [])),
         required_permissions=list(doc.get("required_permissions", [])),
         inputs=dict(doc.get("inputs", {})),
+        triggers=list(doc.get("triggers", [])),
+        category=doc.get("category", ""),
     )
 
 
