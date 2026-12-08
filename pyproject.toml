@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uasp"
+version = "0.2.0"
+description = "Universal Agent Seed Protocol: secure, signed capability seeds for AI agents and Grok Bots."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Joshua Almeida" }]
+dependencies = ["cryptography>=41"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+uasp = "uasp.cli:main"
+
+[project.urls]
+Repository = "https://github.com/fitzyracing1/uasp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+uasp = ["data/*.json", "data/*.lock", "data/seeds/*.seed.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

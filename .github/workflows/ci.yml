@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install -e ".[dev]" build
+      - name: Test
+        run: pytest -q
+      - name: CLI smoke test
+        run: |
+          uasp list
+          uasp recommend "find me remote python jobs"
+          uasp recommend "get more github sponsors"
+          uasp export-prompt job-search
+      - name: Build wheel and check bundled data
+        run: |
+          python -m build --wheel
+          unzip -l dist/*.whl | grep -E "data/(seeds/.*seed.json|uasp.lock|trusted_keys.json|seed.schema.json)"
+      - name: No private keys committed
+        run: |
+          if git ls-files | grep -Ei '\.(key|pem)$'; then echo "private key file committed"; exit 1; fi
+          if git grep -l -e "BEGIN OPENSSH PRIVATE KEY" -e "BEGIN PRIVATE KEY" -- . ':!.github/workflows/ci.yml'; then echo "private key material committed"; exit 1; fi

@@ -1,0 +1,30 @@
+{
+  "seed_id": "github-sponsors",
+  "version": "1.0.0",
+  "description": "Grow GitHub Sponsors for an open-source maintainer from their repos and audience.",
+  "tags": [
+    "github",
+    "sponsors",
+    "funding",
+    "open-source",
+    "donations",
+    "growth"
+  ],
+  "required_permissions": [
+    "web.read",
+    "github.read"
+  ],
+  "instructions": [
+    "Check whether the maintainer's Sponsors profile and FUNDING.yml files exist.",
+    "Rank their repos by stars, traffic, and real usage to find what people would pay to support.",
+    "Draft profile text, tiers, FUNDING.yml files, and README sponsor sections.",
+    "Find real users and companies likely to sponsor, and draft release posts with a sponsor link.",
+    "Never post, push, comment, email, or change Sponsors settings without the owner's OK on exact wording.",
+    "Never touch payouts, wallets, or bank details."
+  ],
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "Ro7YCRz19sh1m3BFV7x6nnKHwRKyooGyB/kYxYljXt0=",
+    "value": "SCYY+VeBqIpiziu3PJfiUx3XawWky1WyEQmMhP1IADJGVAfIdR5Fj1SWtbt1QF5oE/mPKOfL0h4+Zh0thgFRCA=="
+  }
+}

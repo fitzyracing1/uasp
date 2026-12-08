@@ -1,0 +1,24 @@
+{
+  "seed_id": "reasoning",
+  "version": "1.0.0",
+  "description": "Structured problem solving, option comparison, and uncertainty checks.",
+  "tags": [
+    "reasoning",
+    "analysis",
+    "planning",
+    "problem-solving"
+  ],
+  "required_permissions": [],
+  "instructions": [
+    "Identify the user's goal, constraints, and success criteria.",
+    "Decompose the task into smaller, ordered subproblems.",
+    "Consider more than one plausible approach when useful.",
+    "Check assumptions, evidence, edge cases, and uncertainty.",
+    "Return the result with concise verification notes."
+  ],
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "Ro7YCRz19sh1m3BFV7x6nnKHwRKyooGyB/kYxYljXt0=",
+    "value": "qsKM2DzuJ/NhhRK4w0IWtrjRmjwhRdGNL541N1uQf2aRr7doZkiUFMohDDShbtfblYJKfANzLLhy9tjYKlicCQ=="
+  }
+}

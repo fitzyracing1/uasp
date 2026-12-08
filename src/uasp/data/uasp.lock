@@ -1,0 +1,23 @@
+{
+  "lockfile_version": 1,
+  "seeds": {
+    "github-sponsors": {
+      "version": "1.0.0",
+      "sha256": "84036e624eeac049ad3a89e635e9eda936d0463d291313eeb8f8c241c35d041a",
+      "signer": "ed25519:a9c174d604b16fef",
+      "source": "bundled:github-sponsors.seed.json"
+    },
+    "job-search": {
+      "version": "1.0.0",
+      "sha256": "e58e8254b51e34a71f14f0b53028a0d520dbd37e24dbce5b9752b300d18c61ac",
+      "signer": "ed25519:a9c174d604b16fef",
+      "source": "bundled:job-search.seed.json"
+    },
+    "reasoning": {
+      "version": "1.0.0",
+      "sha256": "c261e833b5e6ccf1daf5233dab8376a8248d6cfbf63406deb76dd7c4e1093c8d",
+      "signer": "ed25519:a9c174d604b16fef",
+      "source": "bundled:reasoning.seed.json"
+    }
+  }
+}

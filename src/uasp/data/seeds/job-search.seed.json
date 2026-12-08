@@ -1,0 +1,29 @@
+{
+  "seed_id": "job-search",
+  "version": "1.0.0",
+  "description": "Find real job postings that fit a short candidate profile and surface only new matches.",
+  "tags": [
+    "jobs",
+    "job",
+    "hiring",
+    "career",
+    "search",
+    "work"
+  ],
+  "required_permissions": [
+    "web.read"
+  ],
+  "instructions": [
+    "Read the candidate profile: roles, skills, location or remote, work type, pay floor, deal-breakers.",
+    "Ask for any blank pay floor or deal-breakers before filtering on them.",
+    "Expand the profile into searches on LinkedIn, job boards, and company careers pages.",
+    "Return only real postings with their own links, company, location, pay if listed, and one line on fit.",
+    "Track postings already shown so later runs surface only new ones.",
+    "Never apply, message a recruiter, or submit a form without the owner's explicit OK."
+  ],
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "Ro7YCRz19sh1m3BFV7x6nnKHwRKyooGyB/kYxYljXt0=",
+    "value": "LFiYilpsUfE4cn2u4cfTLrxJLNTMOpPJNopMfpvYMFRXf38Uls3na2/4fqpV/elPpy5i+Gg78jTaTqUhXocXAA=="
+  }
+}
