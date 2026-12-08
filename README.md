@@ -188,6 +188,8 @@ Keyword and embedding routers are good at finding the right seed *near the top* 
 (on paraphrased requests the right seed is often in the top 3 to 5 but not first). Two-stage routing uses that:
 
 1. **Stage one**: the existing router (keyword, or embeddings if installed) returns the top K candidates (default 5).
+   A shortlist has no minimum score (`router.shortlist(task, k)`): a threshold that makes sense for "is this confident" throws
+   away candidates the picker could have chosen. Embeddings always return K; the keyword router returns seeds with any evidence.
 2. **Stage two**: a picker callback `pick(task, candidates) -> seed_id | None` chooses among them. In Grok Bot the bot
    itself is the picker; elsewhere pass any LLM.
 

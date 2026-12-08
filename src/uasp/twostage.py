@@ -166,6 +166,8 @@ class TwoStageRouter:
         self.router, self.picker, self.k, self.abstain_ok = router, picker, k, abstain_ok
 
     def shortlist(self, task: str) -> tuple[ScoredSeed, ...]:
+        if hasattr(self.router, "shortlist"):  # no minimum score: the picker decides, not a threshold
+            return tuple(self.router.shortlist(task, self.k))
         if hasattr(self.router, "route"):
             ranked = self.router.route(task).ranked
         else:  # LegacyRouter

@@ -247,6 +247,13 @@ class SeedRouter:
         ambiguous = tuple(s.seed.seed_id for s in ranked if ranked and s.score >= 0.8 * ranked[0].score)
         return RouteResult(task, tuple(ranked), category, confident, ambiguous if len(ambiguous) > 1 else ())
 
+    def shortlist(self, task: str, k: int) -> tuple[ScoredSeed, ...]:
+        """Top-k seeds with any evidence at all, best first. Unlike `route`, there is no minimum score:
+        a shortlist feeds a picker (see twostage), and the picker, not a threshold, decides."""
+        if k < 1:
+            raise ValueError("k must be at least 1")
+        return tuple(self._with_margins(self._flat_scores(task))[:k])
+
     def recommend(self, task: str, *, limit: int = 3) -> tuple[Seed, ...]:
         if limit < 1:
             raise ValueError("limit must be at least 1")

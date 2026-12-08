@@ -370,3 +370,32 @@ def test_cli_bad_answer_falls_back(capsys):
     cli_main(["recommend", "find me remote python jobs", "--two-stage", "--answer", "reasoning"])
     cap = capsys.readouterr()
     assert cap.out.split()[0] == "job-search"
+
+
+# ------------------------------------------------------------------ shortlists have no minimum score
+
+def test_keyword_shortlist_ignores_min_score_but_needs_some_evidence(seeds):
+    strict = SeedRouter(registry(*seeds), min_score=1000.0)  # route() returns nothing at this threshold
+    assert strict.route(TASK).ranked == ()
+    short = strict.shortlist(TASK, 3)
+    assert 1 <= len(short) <= 3 and all(s.score > 0 for s in short)
+    res = TwoStageRouter(strict, lambda t, c: c[-1].seed_id, k=3).route(TASK)
+    assert res.source in ("picker", "single") and res.chosen is not None
+    assert strict.shortlist("zzzz qqqq", 3) == ()
+    with pytest.raises(ValueError):
+        strict.shortlist(TASK, 0)
+
+
+def test_embedding_shortlist_always_returns_k_even_below_min_similarity(seeds):
+    from uasp.embed import EmbeddingRouter
+
+    class Orthogonal:  # every cosine is 0, so route() returns nothing at min_similarity 0.25
+        def embed(self, texts):
+            return [[1.0, 0.0] if t == TASK else [0.0, 1.0] for t in texts]
+
+    er = EmbeddingRouter(registry(*seeds), Orthogonal(), keyword_weight=0.0, min_similarity=0.25)
+    assert er.route(TASK).ranked == ()
+    assert len(er.shortlist(TASK, 3)) == 3
+    res = TwoStageRouter(er, lambda t, c: c[1].seed_id, k=3).route(TASK)
+    assert res.source == "picker" and res.chosen.seed_id in {c.seed.seed_id for c in res.candidates}
+    assert er.shortlist(TASK, 99) and len(er.shortlist(TASK, 99)) == len(seeds)
